@@ -161,12 +161,13 @@ describe('kørsel: YouTube-story', () => {
     expect(storyKald(i)[0].billede).toContain('/el/2026-12-08');
   });
 
-  it('samme video bruges ikke to gange: lørdag uden ny video giver el', async () => {
+  it('storyen viser altid den nyeste video: samme video vises igen lørdag, indtil der kommer en ny (Morten 30/11-2026)', async () => {
     const i = ind();
     await k.koer(i);
     const l = ind({ nu: LOERDAG_KL_9, status: i.status, hentEl: async () => ({ dato: '2026-11-28', vest: {}, oest: {} }), hentVideo: async () => ({ ...VIDEO, dato: '2026-11-27T10:00:00Z' }) });
     await k.koer(l);
-    expect(storyKald(l)[0].billede).toContain('/el/2026-11-28');
+    expect(storyKald(l)[0].billede).toContain('/youtube/2026-11-28');
+    expect(l.status.stories['2026-11-28']).toMatchObject({ type: 'youtube', video: VIDEO.id });
   });
 
   it('en ny video lørdag lægges ud', async () => {
