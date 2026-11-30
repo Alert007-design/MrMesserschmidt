@@ -2,8 +2,9 @@ import { describe, it, expect } from 'vitest';
 import k from '../lib/facebook/koersel.js';
 import { MetaFejl } from '../lib/facebook/meta.js';
 
-const MANDAG_KL_9 = new Date('2026-11-02T08:00:00Z');
-const MANDAG_KL_10 = new Date('2026-11-02T09:00:00Z');
+// Navnene er gamle: »mandag« er nu fredag 13/11, som har benzin kl. 9 og podcast kl. 19 i den nye ugeplan (30/11-2026).
+const MANDAG_KL_9 = new Date('2026-11-13T08:00:00Z');
+const MANDAG_KL_10 = new Date('2026-11-13T09:00:00Z');
 const TIRSDAG_KL_9 = new Date('2026-11-03T08:00:00Z');
 
 const afsnit = (id) => ({ id: String(id), titel: `Gæst ${id}: Emne`, slug: `gaest-${id}`, beskrivelse: ['Om afsnittet.'], billede: `https://b/${id}.jpg` });
@@ -109,14 +110,14 @@ describe('podcastopslag', () => {
 });
 
 
-// Ugeplan fra 15/11-2026: kl. 9 priser (benzin man/ons/fre/søn, el tir/tor/lør), kl. 19 podcast (man/ons/fre/søn) eller Mortens aften (tir/tor/lør).
-const MANDAG_KL_19 = new Date('2026-11-02T18:00:00Z');
+// Ugeplan fra 30/11-2026: se lib/facebook/plan.js (UGEPLAN).
+const MANDAG_KL_19 = new Date('2026-11-13T18:00:00Z');
 const TIRSDAG_KL_19 = new Date('2026-11-17T18:00:00Z');
 const MED_EL = async () => ({ vest: {}, oest: {} });
 
 describe('daglige stories kl. 9 og kl. 19', () => {
   it('lægges kun kl. 9 og kl. 19', async () => {
-    for (const nu of [MANDAG_KL_10, new Date('2026-11-02T17:00:00Z'), new Date('2026-11-02T19:00:00Z')]) {
+    for (const nu of [MANDAG_KL_10, new Date('2026-11-13T17:00:00Z'), new Date('2026-11-13T19:00:00Z')]) {
       const i = ind({ nu });
       await k.koer(i);
       expect(i.meta.kald.filter((x) => x.type === 'story')).toHaveLength(0);
@@ -127,34 +128,34 @@ describe('daglige stories kl. 9 og kl. 19', () => {
     const i = ind({ nu: MANDAG_KL_9 });
     await k.koer(i);
     const s = i.meta.kald.filter((x) => x.type === 'story');
-    expect(s).toEqual([{ type: 'story', side: 'POL', billede: 'https://mrmesserschmidt.dk/facebook/billede/benzin/2026-11-02.png' }]);
-    expect(i.status.stories['2026-11-02']).toMatchObject({ type: 'benzin', resultat: 'lagt' });
+    expect(s).toEqual([{ type: 'story', side: 'POL', billede: 'https://mrmesserschmidt.dk/facebook/billede/benzin/2026-11-13.png' }]);
+    expect(i.status.stories['2026-11-13']).toMatchObject({ type: 'benzin', resultat: 'lagt' });
   });
 
   it('mandag kl. 19: podcaststory, gemt for sig selv', async () => {
     const i = ind({ nu: MANDAG_KL_19 });
     await k.koer(i);
-    expect(i.meta.kald.filter((x) => x.type === 'story')).toEqual([{ type: 'story', side: 'POL', billede: 'https://mrmesserschmidt.dk/facebook/billede/podcast/2026-11-02.png' }]);
-    expect(i.status.stories['2026-11-02:aften']).toMatchObject({ type: 'podcast', resultat: 'lagt' });
-    expect(i.status.stories['2026-11-02']).toBeUndefined();
+    expect(i.meta.kald.filter((x) => x.type === 'story')).toEqual([{ type: 'story', side: 'POL', billede: 'https://mrmesserschmidt.dk/facebook/billede/podcast/2026-11-13.png' }]);
+    expect(i.status.stories['2026-11-13:aften']).toMatchObject({ type: 'podcast', resultat: 'lagt' });
+    expect(i.status.stories['2026-11-13']).toBeUndefined();
   });
 
-  it('tirsdag kl. 9 el og kl. 19 Mortens aften: to stories samme dag', async () => {
-    const i = ind({ nu: new Date('2026-11-17T08:00:00Z'), hentEl: MED_EL });
+  it('onsdag kl. 9 benzin og kl. 19 Mortens aften: to stories samme dag', async () => {
+    const i = ind({ nu: new Date('2026-11-18T08:00:00Z'), hentEl: MED_EL });
     await k.koer(i);
-    i.nu = TIRSDAG_KL_19;
+    i.nu = new Date('2026-11-18T18:00:00Z');
     await k.koer(i);
     const b = i.meta.kald.filter((x) => x.type === 'story').map((x) => x.billede);
     expect(b).toEqual([
-      'https://mrmesserschmidt.dk/facebook/billede/el/2026-11-17.png',
-      'https://mrmesserschmidt.dk/facebook/billede/mortensaften/2026-11-17.png',
+      'https://mrmesserschmidt.dk/facebook/billede/benzin/2026-11-18.png',
+      'https://mrmesserschmidt.dk/facebook/billede/mortensaften/2026-11-18.png',
     ]);
   });
 
   it('samme story går også på Instagram, som JPEG', async () => {
     const i = ind({ nu: MANDAG_KL_19 });
     await k.koer(i);
-    expect(i.meta.kald.filter((x) => x.type === 'igstory')).toEqual([{ type: 'igstory', konto: 'IG', billede: 'https://mrmesserschmidt.dk/facebook/billede/podcast/2026-11-02.jpg' }]);
+    expect(i.meta.kald.filter((x) => x.type === 'igstory')).toEqual([{ type: 'igstory', konto: 'IG', billede: 'https://mrmesserschmidt.dk/facebook/billede/podcast/2026-11-13.jpg' }]);
   });
 
   it('uden Instagram-konto lægges kun på Facebook', async () => {
@@ -162,14 +163,14 @@ describe('daglige stories kl. 9 og kl. 19', () => {
     i.cfg.instagram = { id: '', noegle: '' };
     await k.koer(i);
     expect(i.meta.kald.filter((x) => x.type === 'igstory')).toHaveLength(0);
-    expect(i.status.stories['2026-11-02']).toMatchObject({ resultat: 'lagt', instagram: { resultat: 'ikke_opsat' } });
+    expect(i.status.stories['2026-11-13']).toMatchObject({ resultat: 'lagt', instagram: { resultat: 'ikke_opsat' } });
   });
 
   it('fejler Facebook, prøves Instagram stadig', async () => {
     const i = ind({ nu: MANDAG_KL_9 });
     i.meta.story = async () => { throw new MetaFejl('nej', 'rettighed'); };
     await k.koer(i);
-    expect(i.status.stories['2026-11-02']).toMatchObject({ resultat: 'fejl', instagram: { resultat: 'lagt' } });
+    expect(i.status.stories['2026-11-13']).toMatchObject({ resultat: 'fejl', instagram: { resultat: 'lagt' } });
   });
 
   it('aldrig samme story to gange', async () => {
@@ -186,7 +187,7 @@ describe('daglige stories kl. 9 og kl. 19', () => {
     const i = ind({ nu: MANDAG_KL_9, hentBenzin: async () => null });
     await k.koer(i);
     expect(i.meta.kald.filter((x) => x.type === 'story')).toHaveLength(0);
-    expect(i.status.stories['2026-11-02']).toMatchObject({ type: 'benzin', resultat: 'sprunget_over' });
+    expect(i.status.stories['2026-11-13']).toMatchObject({ type: 'benzin', resultat: 'sprunget_over' });
     i.nu = MANDAG_KL_19;
     await k.koer(i);
     expect(i.meta.kald.filter((x) => x.type === 'story')).toHaveLength(1);
@@ -203,7 +204,7 @@ describe('daglige stories kl. 9 og kl. 19', () => {
     const i = ind({ nu: MANDAG_KL_19, tilstand: 'kladde' });
     await k.koer(i);
     expect(i.meta.kald).toHaveLength(0);
-    expect(i.status.stories['2026-11-02:aften']).toMatchObject({ resultat: 'kladde' });
+    expect(i.status.stories['2026-11-13:aften']).toMatchObject({ resultat: 'kladde' });
   });
 
   it('fejl hos Meta logges og prøves ikke igen samme aften', async () => {
@@ -211,7 +212,7 @@ describe('daglige stories kl. 9 og kl. 19', () => {
     await k.koer(i);
     await k.koer(i);
     expect(i.meta.kald.filter((x) => x.type === 'story')).toHaveLength(1);
-    expect(i.status.stories['2026-11-02:aften']).toMatchObject({ resultat: 'fejl', art: 'rettighed' });
+    expect(i.status.stories['2026-11-13:aften']).toMatchObject({ resultat: 'fejl', art: 'rettighed' });
   });
 
   it('loggen holdes kort', async () => {
@@ -234,7 +235,7 @@ describe('godkendelse pr. type', () => {
     const i = medGodkendt(['podcast'], { nu: MANDAG_KL_19 });
     await k.koer(i);
     expect(i.meta.kald.map((x) => x.type)).toEqual(['story']);
-    expect(i.status.stories['2026-11-02:aften']).toMatchObject({ resultat: 'lagt', instagram: { resultat: 'kladde' } });
+    expect(i.status.stories['2026-11-13:aften']).toMatchObject({ resultat: 'lagt', instagram: { resultat: 'kladde' } });
   });
 
   it('godkendt podcast: opslag om nyt afsnit lægges ud', async () => {
@@ -247,14 +248,14 @@ describe('godkendelse pr. type', () => {
     const i = medGodkendt(['podcast'], { nu: MANDAG_KL_9 });
     await k.koer(i);
     expect(i.meta.kald).toHaveLength(0);
-    expect(i.status.stories['2026-11-02']).toMatchObject({ type: 'benzin', resultat: 'kladde' });
+    expect(i.status.stories['2026-11-13']).toMatchObject({ type: 'benzin', resultat: 'kladde' });
   });
 
-  it('Mortens aften er ikke godkendt: tirsdagens aftenstory bliver kladde', async () => {
-    const i = medGodkendt(['podcast'], { nu: new Date('2026-11-10T18:00:00Z') });
+  it('Mortens aften er ikke godkendt: onsdagens aftenstory bliver kladde', async () => {
+    const i = medGodkendt(['podcast'], { nu: new Date('2026-11-11T18:00:00Z') });
     await k.koer(i);
     expect(i.meta.kald).toHaveLength(0);
-    expect(i.status.stories['2026-11-10:aften']).toMatchObject({ type: 'mortensaften', resultat: 'kladde' });
+    expect(i.status.stories['2026-11-11:aften']).toMatchObject({ type: 'mortensaften', resultat: 'kladde' });
   });
 
   it('slukket slår også godkendte typer fra', async () => {
@@ -274,7 +275,7 @@ describe('dagens kladde-story lægges op, når typen godkendes samme dag', () =>
   const kladdeIDag = (over = {}) => {
     const i = ind({ tilstand: 'kladde', ...over });
     i.cfg = { ...i.cfg, godkendt: ['benzin'] };
-    i.status.stories = { '2026-11-02': { type: 'benzin', resultat: 'kladde' } };
+    i.status.stories = { '2026-11-13': { type: 'benzin', resultat: 'kladde' } };
     return i;
   };
 
@@ -283,24 +284,24 @@ describe('dagens kladde-story lægges op, når typen godkendes samme dag', () =>
     await k.koer(i);
     await k.koer(i);
     expect(i.meta.kald.filter((x) => x.type === 'story')).toHaveLength(1);
-    expect(i.status.stories['2026-11-02']).toMatchObject({ resultat: 'lagt' });
+    expect(i.status.stories['2026-11-13']).toMatchObject({ resultat: 'lagt' });
   });
 
   it('efter kl. 18 indhentes morgenens story ikke', async () => {
-    const i = kladdeIDag({ nu: new Date('2026-11-02T17:00:00Z') });
+    const i = kladdeIDag({ nu: new Date('2026-11-13T17:00:00Z') });
     await k.koer(i);
     expect(i.meta.kald).toHaveLength(0);
   });
 
   it('aftenens kladde indhentes frem til kl. 22', async () => {
-    const i = ind({ tilstand: 'kladde', nu: new Date('2026-11-02T20:00:00Z') });
+    const i = ind({ tilstand: 'kladde', nu: new Date('2026-11-13T20:00:00Z') });
     i.cfg = { ...i.cfg, godkendt: ['podcast'] };
-    i.status.stories = { '2026-11-02:aften': { type: 'podcast', resultat: 'kladde' } };
+    i.status.stories = { '2026-11-13:aften': { type: 'podcast', resultat: 'kladde' } };
     await k.koer(i);
-    expect(i.status.stories['2026-11-02:aften']).toMatchObject({ resultat: 'lagt' });
-    const sent = ind({ tilstand: 'kladde', nu: new Date('2026-11-02T22:00:00Z') });
+    expect(i.status.stories['2026-11-13:aften']).toMatchObject({ resultat: 'lagt' });
+    const sent = ind({ tilstand: 'kladde', nu: new Date('2026-11-13T22:00:00Z') });
     sent.cfg = { ...sent.cfg, godkendt: ['podcast'] };
-    sent.status.stories = { '2026-11-02:aften': { type: 'podcast', resultat: 'kladde' } };
+    sent.status.stories = { '2026-11-13:aften': { type: 'podcast', resultat: 'kladde' } };
     await k.koer(sent);
     expect(sent.meta.kald).toHaveLength(0);
   });

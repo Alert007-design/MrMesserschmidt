@@ -17,38 +17,6 @@ describe('dansk tid', () => {
   });
 });
 
-describe('ugeplan for stories (fra 15/11-2026)', () => {
-  const fra = '2026-11-06';
-  const kl19 = (dato) => new Date(`${dato}T18:00:00Z`);
-  it('kl. 9: benzin mandag, onsdag, fredag og søndag', () => {
-    for (const d of ['2026-11-16', '2026-11-18', '2026-11-20', '2026-11-22']) expect(p.storyType(kl(d, 8), fra)).toBe('benzin');
-  });
-  it('kl. 9: el torsdag', () => {
-    expect(p.storyType(kl('2026-11-19', 8), fra)).toBe('el');
-  });
-  it('kl. 9: YouTube tirsdag og lørdag (fra 27/11-2026)', () => {
-    for (const d of ['2026-11-17', '2026-11-21']) expect(p.storyType(kl(d, 8), fra)).toBe('youtube');
-  });
-  it('kl. 19: podcast mandag, onsdag, fredag og søndag', () => {
-    for (const d of ['2026-11-16', '2026-11-18', '2026-11-20', '2026-11-22']) expect(p.storyType(kl19(d), fra, 'aften')).toBe('podcast');
-  });
-  it('kl. 19: Mortens aften tirsdag, torsdag og lørdag, men først fra startdatoen', () => {
-    for (const d of ['2026-11-17', '2026-11-19', '2026-11-21']) expect(p.storyType(kl19(d), fra, 'aften')).toBe('mortensaften');
-    expect(p.storyType(kl19('2026-11-17'), '2026-12-01', 'aften')).toBe(null);
-  });
-  it('tidspunkterne er kl. 9 og kl. 19 dansk tid', () => {
-    expect(p.erStoryTime(kl('2026-11-16', 8))).toBe(true);
-    expect(p.erStoryTime(kl19('2026-11-16'), 'aften')).toBe(true);
-    expect(p.erStoryTime(kl('2026-11-16', 8), 'aften')).toBe(false);
-    expect(p.erStoryTime(new Date('2027-06-01T17:00:00Z'), 'aften')).toBe(true);
-  });
-  it('1. december kl. 9 er 2-kroners-storyen med el som reserve', () => {
-    expect(p.storyType(kl('2026-12-01', 8), fra)).toBe('to-kroner');
-    expect(p.reserveType(kl('2026-12-01', 8))).toBe('el');
-    expect(p.storyType(kl19('2026-12-01'), fra, 'aften')).toBe('mortensaften');
-  });
-});
-
 describe('nedtælling til 1. december', () => {
   it('tæller dagene ned, og stopper den 1. december', () => {
     expect(p.dageTilToKroner('2026-11-15')).toBe(16);

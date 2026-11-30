@@ -9,6 +9,7 @@
     "lint": "for f in lib/*.js lib/facebook/*.js api/*.js; do node --check $f || exit 1; done"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
     "@fontsource/oswald": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
     "@resvg/resvg-js": "^2.6.2",
