@@ -33,6 +33,8 @@ describe('YouTube-storyen bygges som podcast-storyen', () => {
     expect(tekst(y)).toContain('NY VIDEO');
     expect(tekst(y)).toContain('Stjæler biler i Vice City');
     expect(tekst(y)).toContain('youtube.com/@MrMesserschmidt');
+    expect(tekst(y)).toContain('ABONNER PÅ KANALEN');
+    expect(tekst(y)).toContain('FØLG MIG PÅ YOUTUBE');
     expect(tekst(y)).toContain('blur(36px)');
   });
   it('kan tegnes uden billede og med lang titel', () => {
