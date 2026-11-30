@@ -1,3 +1,3 @@
-Færdigt: opgave 1-5 (kode og tests, 195 tests grønne).
-I gang: opgave 6 – pull request venter på Mortens ja til fletning.
-Mangler: opgave 7-8 (nøgler hos X og i Vercel, kladde, live).
+Færdigt: opgave 1-6 (flettet 30/11-2026 efter Mortens ja), X_TILSTAND=kladde i Vercel.
+I gang: opgave 7 – Morten lægger de fire X-nøgler og ny X_BEARER_TOKEN i Vercel.
+Mangler: opgave 8 (kladde i nogle dage, derefter live efter Mortens ja).
