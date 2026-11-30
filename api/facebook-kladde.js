@@ -12,6 +12,7 @@ const { datoTekst } = require('../lib/facebook/billede');
 const NAVNE = { podcast: 'Podcast', benzin: 'Benzinpriser', el: 'Elpriser', mortensaften: 'Mortens aften', 'el-nu': 'El: Nu er det nu', 'el-uge': 'El: Den seneste uge', 'to-kroner': '2 kr. billigere fra i dag', youtube: 'YouTube: ugens video' };
 const RESULTAT = {
   lagt: 'Lagt ud', kladde: 'Kladde (ikke lagt ud)', fejl: 'Fejlede', sprunget_over: 'Sprunget over', start: 'Startet', ikke_opsat: 'Ikke sat op',
+  ingen_tekst: 'Ikke på X (ingen godkendt tekst)',
 };
 
 function lige(a, b) {
@@ -35,7 +36,8 @@ module.exports = async (req, res) => {
   const idag = plan.kbh(nu).dato;
   const live = (type) => cfg.tilstand === 'live' || cfg.godkendt.includes(type);
   const uge = [];
-  const ud = (g) => `<span class="st">Facebook: ${esc(RESULTAT[g.resultat] || g.resultat)}${g.instagram ? `<br>Instagram: ${esc(RESULTAT[g.instagram.resultat] || g.instagram.resultat)}` : ''}</span>`;
+  const xUd = (x) => (x ? `<br>X: ${esc(RESULTAT[x.resultat] || x.resultat)}${x.tekst ? `<br><small>${esc(x.tekst)}</small>` : ''}${x.besked ? `<br><small>${esc(x.besked)}</small>` : ''}` : '');
+  const ud = (g) => `<span class="st">Facebook: ${esc(RESULTAT[g.resultat] || g.resultat)}${g.instagram ? `<br>Instagram: ${esc(RESULTAT[g.instagram.resultat] || g.instagram.resultat)}` : ''}${xUd(g.x)}</span>`;
   for (let i = 0; i < 7; i++) {
     const d = new Date(nu.getTime() + i * 86400000);
     const { dato } = plan.kbh(d);
@@ -91,7 +93,7 @@ module.exports = async (req, res) => {
   const a = afsnit[0];
   const opslag = a ? `<div class="opslag"><img src="${esc(a.billede)}" alt=""><pre>${esc(plan.podcastTekst(a))}</pre></div>` : '<p>Afsnittene kunne ikke hentes lige nu.</p>';
 
-  const log = [...((status && status.log) || []), ...((elStatus && elStatus.log) || [])].sort((x, y) => String(y.tid).localeCompare(String(x.tid))).slice(0, 80).map((l) => `<tr><td>${esc(new Date(l.tid).toLocaleString('da-DK', { timeZone: 'Europe/Copenhagen' }))}</td><td>${esc(l.hvad === 'story' ? `Facebook-story: ${NAVNE[l.type] || l.type}` : l.hvad === 'instagramstory' ? `Instagram-story: ${NAVNE[l.type] || l.type}` : l.hvad === 'podcastopslag' ? `Opslag: ${l.afsnit || ''}` : l.hvad)}</td><td>${esc(RESULTAT[l.resultat] || l.resultat)}${l.besked ? `<br><small>${esc(l.besked)}</small>` : ''}</td></tr>`).join('');
+  const log = [...((status && status.log) || []), ...((elStatus && elStatus.log) || [])].sort((x, y) => String(y.tid).localeCompare(String(x.tid))).slice(0, 80).map((l) => `<tr><td>${esc(new Date(l.tid).toLocaleString('da-DK', { timeZone: 'Europe/Copenhagen' }))}</td><td>${esc(l.hvad === 'story' ? `Facebook-story: ${NAVNE[l.type] || l.type}` : l.hvad === 'instagramstory' ? `Instagram-story: ${NAVNE[l.type] || l.type}` : l.hvad === 'xopslag' ? `X-opslag: ${NAVNE[l.type] || l.type}` : l.hvad === 'podcastopslag' ? `Opslag: ${l.afsnit || ''}` : l.hvad)}</td><td>${esc(RESULTAT[l.resultat] || l.resultat)}${l.besked ? `<br><small>${esc(l.besked)}</small>` : ''}</td></tr>`).join('');
 
   const NAVN_SMAA = { podcast: 'podcast', benzin: 'benzinpriser', el: 'elpriser', mortensaften: 'Mortens aften', instagram: 'Instagram', 'el-nu': 'el: nu er det nu', 'el-uge': 'el: den seneste uge', nedtaelling: 'nedtælling', jul: 'jul', 'to-kroner': '2 kr. billigere', youtube: 'YouTube' };
   const godkendteNavne = cfg.godkendt.map((t) => NAVN_SMAA[t]).join(', ');
