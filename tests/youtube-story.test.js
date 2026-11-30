@@ -27,8 +27,8 @@ describe('ugeplan og reserve', () => {
     expect(p.reserveType(kl('2026-12-01', 8))).toBe('el'); // 1. december er en tirsdag
     expect(p.reserveType(kl('2026-11-30', 8))).toBe('benzin');
   });
-  it('YouTube er ikke godkendt i chatten og skal stå i FACEBOOK_GODKENDT', () => {
-    expect(p.GODKENDT_I_CHAT).not.toContain('youtube');
+  it('YouTube er godkendt i chatten (30/11-2026), så den lægges ud uden FACEBOOK_GODKENDT', () => {
+    expect(p.GODKENDT_I_CHAT).toContain('youtube');
     expect(godkendte('youtube, el')).toEqual(['youtube', 'el']);
   });
 });
