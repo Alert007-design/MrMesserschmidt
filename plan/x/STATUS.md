@@ -1,3 +1,3 @@
-Færdigt: opgave 1-7 (flettet og alle X-nøgler i Vercel 30/11-2026, X_TILSTAND=kladde, udrullet igen).
-I gang: opgave 8 – kladder på kladdesiden fra 2/12 kl. 9.
-Mangler: Mortens ja til X_TILSTAND=live; derefter slettes plan/x.
+Færdigt: opgave 1-8. X_TILSTAND=live fra 30/11-2026 kl. 22.55 efter Mortens ja; første rigtige opslag 1/12 kl. 9 (elpriser).
+I gang: kontrol af første opslag på X.
+Mangler: slet plan/x, når første opslag er bekræftet.
