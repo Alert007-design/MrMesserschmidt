@@ -6,26 +6,21 @@ import { tegn } from '../lib/facebook/billede.js';
 import { variantFor } from '../api/facebook-billede.js';
 
 const kl = (dato, utcTime) => new Date(`${dato}T${String(utcTime).padStart(2, '0')}:00:00Z`);
-const TIRSDAG_KL_9 = kl('2026-12-08', 8); // 2026-12-08 er en tirsdag, 9 dansk tid
+const TIRSDAG_KL_9 = kl('2026-12-10', 8); // navnet er gammelt: 2026-12-10 er en torsdag (YouTube kl. 9 fra 30/11-2026)
 const LOERDAG_KL_9 = kl('2026-11-28', 8);
 const TORSDAG_KL_9 = kl('2026-11-26', 8);
 
-describe('ugeplan og reserve', () => {
-  it('tirsdag og lørdag kl. 9 er YouTube, torsdag el, de andre dage benzin', () => {
+describe('ugeplan og reserve (ny ugeplan 30/11-2026)', () => {
+  it('torsdag og lørdag kl. 9 og mandag kl. 19 er YouTube', () => {
     expect(p.storyType(TIRSDAG_KL_9, '2026-11-06')).toBe('youtube');
     expect(p.storyType(LOERDAG_KL_9, '2026-11-06')).toBe('youtube');
-    expect(p.storyType(TORSDAG_KL_9, '2026-11-06')).toBe('el');
-    for (const d of ['2026-11-30', '2026-12-02', '2026-12-04', '2026-12-06']) expect(p.storyType(kl(d, 8), '2026-11-06')).toBe('benzin');
+    expect(p.storyType(kl('2026-12-07', 18), '2026-11-06', 'aften')).toBe('youtube');
   });
-  it('aftenens stories er uændrede tirsdag og lørdag', () => {
-    expect(p.storyType(kl('2026-12-08', 18), '2026-11-06', 'aften')).toBe('mortensaften');
-    expect(p.storyType(kl('2026-11-28', 18), '2026-11-06', 'aften')).toBe('mortensaften');
-  });
-  it('reserven for YouTube er el, aldrig YouTube', () => {
-    expect(p.reserveType(TIRSDAG_KL_9)).toBe('el');
-    expect(p.reserveType(LOERDAG_KL_9)).toBe('el');
+  it('reserven for YouTube er benzin om morgenen og podcast om aftenen, aldrig YouTube', () => {
+    expect(p.reserveType(TIRSDAG_KL_9)).toBe('benzin');
+    expect(p.reserveType(LOERDAG_KL_9)).toBe('benzin');
+    expect(p.reserveType(kl('2026-12-07', 18), 'aften')).toBe('podcast');
     expect(p.reserveType(kl('2026-12-01', 8))).toBe('el'); // 1. december er en tirsdag
-    expect(p.reserveType(kl('2026-11-30', 8))).toBe('benzin');
   });
   it('YouTube er godkendt i chatten (30/11-2026), så den lægges ud uden FACEBOOK_GODKENDT', () => {
     expect(p.GODKENDT_I_CHAT).toContain('youtube');
@@ -96,7 +91,7 @@ function ind(over = {}) {
     status: { initialiseret: true, sete: ['1'], stories: {}, log: [] },
     hentAfsnit: async () => [{ id: '1', titel: 'A', slug: 'a', beskrivelse: [], billede: 'https://b/1.jpg' }],
     hentBenzin: async () => ({ benzin: { prisOere: 1349 }, diesel: { prisOere: 1299 } }),
-    hentEl: async () => ({ dato: '2026-12-08', vest: {}, oest: {} }),
+    hentEl: async () => ({ dato: '2026-12-10', vest: {}, oest: {} }),
     hentVideo: async () => VIDEO,
     meta: falskMeta(),
     cfg: {
@@ -115,9 +110,9 @@ describe('kørsel: YouTube-story', () => {
   it('godkendt og ny video: YouTube-storyen lægges på Facebook og Instagram', async () => {
     const i = ind();
     await k.koer(i);
-    expect(storyKald(i)[0].billede).toContain('/youtube/2026-12-08');
-    expect(i.meta.kald.find((x) => x.type === 'igstory').billede).toContain('/youtube/2026-12-08.jpg');
-    expect(i.status.stories['2026-12-08']).toMatchObject({ type: 'youtube', video: VIDEO.id, resultat: 'lagt' });
+    expect(storyKald(i)[0].billede).toContain('/youtube/2026-12-10');
+    expect(i.meta.kald.find((x) => x.type === 'igstory').billede).toContain('/youtube/2026-12-10.jpg');
+    expect(i.status.stories['2026-12-10']).toMatchObject({ type: 'youtube', video: VIDEO.id, resultat: 'lagt' });
     expect(i.status.ytSete).toContain(VIDEO.id);
   });
 
@@ -125,8 +120,8 @@ describe('kørsel: YouTube-story', () => {
     const i = ind();
     i.cfg.godkendt = ['podcast', 'benzin', 'el', 'mortensaften'];
     await k.koer(i);
-    expect(storyKald(i)[0].billede).toContain('/el/2026-12-08');
-    expect(i.status.log.find((l) => l.hvad === 'story')).toMatchObject({ type: 'el', erstatter: 'youtube' });
+    expect(storyKald(i)[0].billede).toContain('/benzin/2026-12-10');
+    expect(i.status.log.find((l) => l.hvad === 'story')).toMatchObject({ type: 'benzin', erstatter: 'youtube' });
     expect(i.status.ytSete || []).not.toContain(VIDEO.id);
   });
 
@@ -138,27 +133,27 @@ describe('kørsel: YouTube-story', () => {
     b.cfg.godkendt = ['podcast'];
     await k.koer(b);
     expect(storyKald(b)).toHaveLength(0);
-    expect(b.status.stories['2026-12-08']).toMatchObject({ type: 'el', resultat: 'kladde' });
+    expect(b.status.stories['2026-12-10']).toMatchObject({ type: 'benzin', resultat: 'kladde' });
   });
 
   it('ingen ny video: elstoryen i stedet', async () => {
     const i = ind({ hentVideo: async () => null });
     await k.koer(i);
-    expect(storyKald(i)[0].billede).toContain('/el/2026-12-08');
-    expect(i.status.log.find((l) => l.hvad === 'story')).toMatchObject({ type: 'el', erstatter: 'youtube' });
+    expect(storyKald(i)[0].billede).toContain('/benzin/2026-12-10');
+    expect(i.status.log.find((l) => l.hvad === 'story')).toMatchObject({ type: 'benzin', erstatter: 'youtube' });
   });
 
   it('feedet kaster fejl: elstoryen i stedet, kørslen går ikke i stå', async () => {
     const i = ind({ hentVideo: async () => { throw new Error('feed nede'); } });
     await k.koer(i);
-    expect(storyKald(i)[0].billede).toContain('/el/2026-12-08');
+    expect(storyKald(i)[0].billede).toContain('/benzin/2026-12-10');
   });
 
   it('manglende hentVideo (ældre kald) giver elstory', async () => {
     const i = ind();
     delete i.hentVideo;
     await k.koer(i);
-    expect(storyKald(i)[0].billede).toContain('/el/2026-12-08');
+    expect(storyKald(i)[0].billede).toContain('/benzin/2026-12-10');
   });
 
   it('storyen viser altid den nyeste video: samme video vises igen lørdag, indtil der kommer en ny (Morten 30/11-2026)', async () => {
@@ -191,7 +186,7 @@ describe('kørsel: YouTube-story', () => {
     i.meta.story = async () => { throw Object.assign(new Error('Meta nede'), { art: 'meta' }); };
     await k.koer(i);
     expect(i.status.ytSete).toContain(VIDEO.id);
-    expect(i.status.stories['2026-12-08'].resultat).toBe('fejl');
+    expect(i.status.stories['2026-12-10'].resultat).toBe('fejl');
   });
 
   it('1. december (tirsdag): 2-kroners-storyen går forud, og reserven er el', async () => {
@@ -202,13 +197,16 @@ describe('kørsel: YouTube-story', () => {
     expect(i.status.log.find((l) => l.hvad === 'story')).toMatchObject({ type: 'el', erstatter: 'to-kroner' });
   });
 
-  it('mandag, onsdag, fredag, søndag og torsdag er uændrede', async () => {
-    const man = ind({ nu: kl('2026-11-30', 8) });
+  it('de andre morgener følger den nye ugeplan: onsdag benzin, tirsdag el, mandag podcast', async () => {
+    const ons = ind({ nu: kl('2026-12-09', 8) });
+    await k.koer(ons);
+    expect(storyKald(ons)[0].billede).toContain('/benzin/2026-12-09');
+    const tir = ind({ nu: kl('2026-12-08', 8), hentEl: async () => ({ dato: '2026-12-08', vest: {}, oest: {} }) });
+    await k.koer(tir);
+    expect(storyKald(tir)[0].billede).toContain('/el/2026-12-08');
+    const man = ind({ nu: kl('2026-12-07', 8) });
     await k.koer(man);
-    expect(storyKald(man)[0].billede).toContain('/benzin/2026-11-30');
-    const tor = ind({ nu: TORSDAG_KL_9, hentEl: async () => ({ dato: '2026-11-26', vest: {}, oest: {} }) });
-    await k.koer(tor);
-    expect(storyKald(tor)[0].billede).toContain('/el/2026-11-26');
+    expect(storyKald(man)[0].billede).toContain('/podcast/2026-12-07');
   });
 });
 
@@ -224,6 +222,6 @@ describe('billedet', () => {
     expect(Buffer.compare(a, b)).not.toBe(0);
   }, 60000);
   it('julepynt bruges ikke på YouTube-storyen', () => {
-    expect(variantFor('youtube', '2026-12-08', ['jul', 'nedtaelling'], false)).toEqual({});
+    expect(variantFor('youtube', '2026-12-10', ['jul', 'nedtaelling'], false)).toEqual({});
   });
 });

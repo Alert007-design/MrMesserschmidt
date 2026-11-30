@@ -7,10 +7,27 @@ const plan = require('../lib/facebook/plan');
 const elStories = require('../lib/facebook/el-stories');
 const { hentElData } = require('../lib/facebook/kilder');
 
+// Mortens aften-udgaven for dagen. Torsdagens »Ude nu« kun, når ugens brev ligger på mortensaften.dk;
+// ellers (eller hvis siden ikke svarer) kommer lørdagsudgaven, så storyen aldrig påstår noget forkert.
+async function maUdgave(dato, mortensaftenUrl, hent = fetch) {
+  const udgave = plan.maUdgave(dato);
+  if (udgave !== 'torsdag') return udgave;
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    const r = await hent(`${mortensaftenUrl}/ugebreve/${plan.isoUge(dato)}`, { method: 'HEAD', signal: ctrl.signal, cache: 'no-store' }).finally(() => clearTimeout(t));
+    return r && r.ok ? 'torsdag' : 'loerdag';
+  } catch {
+    return 'loerdag';
+  }
+}
+
 function variantFor(type, dato, godkendt, udkast) {
   const ok = (navn) => udkast || godkendt.includes(navn);
   const v = {};
   if (plan.erJul(dato) && ['podcast', 'benzin', 'el', 'to-kroner'].includes(type) && ok('jul')) v.jul = true;
+  // Mortens aften får julepynt i hele december (godkendt af Morten 30/11-2026).
+  if (plan.erJul(dato) && type === 'mortensaften') v.jul = true;
   const dage = plan.dageTilToKroner(dato);
   if ((type === 'benzin' || type === 'el') && dage && ok('nedtaelling')) v.nedtaelling = { dage };
   return v;
@@ -80,10 +97,8 @@ module.exports = async (req, res) => {
         png = await tegn('el-uge', elStories.ugeIndhold(d, omr), format);
       }
     } else {
-      const variantNavn = plan.mortensaftenVariant(new Date(`${dato}T10:00:00Z`));
-      const filer = plan.JULEAVIS_BILLEDER[variantNavn].filter((f) => !plan.FORBUDTE_BILLEDER.includes(f));
-      const [foto1, foto2] = await Promise.all(filer.map((f) => hentFoto(`${cfg.mortensaftenUrl}/billeder/web/${f}`)));
-      png = await tegn('mortensaften', { variant: variantNavn, foto1: foto1 || null, foto2: foto2 || null }, format);
+      const udgave = await maUdgave(dato, cfg.mortensaftenUrl);
+      png = await tegn('mortensaften', { udgave, ...variant }, format);
     }
     res.setHeader('Content-Type', format === 'jpg' ? 'image/jpeg' : 'image/png');
     res.setHeader('Cache-Control', 's-maxage=600, stale-while-revalidate=600');
@@ -95,3 +110,4 @@ module.exports = async (req, res) => {
 };
 
 module.exports.variantFor = variantFor;
+module.exports.maUdgave = maUdgave;

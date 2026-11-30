@@ -43,13 +43,13 @@ module.exports = async (req, res) => {
       let type = plan.storyType(d, cfg.mortensaftenFra, slot);
       let note = '';
       if (type === 'to-kroner' && !cfg.godkendt.includes('to-kroner')) {
-        type = plan.reserveType(d);
+        type = plan.reserveType(d, slot);
         note = '<i>2-kroners-storyen er ikke godkendt endnu, så dagens almindelige story kommer i stedet.</i>';
       }
       if (type === 'youtube' && !cfg.godkendt.includes('youtube')) {
-        note = '<i>YouTube-storyen er ikke godkendt endnu, så elstoryen kommer i stedet. Billedet herunder er udkastet.</i>';
+        note = `<i>YouTube-storyen er ikke godkendt endnu, så ${slot === 'morgen' ? 'benzinprisen' : 'podcasten'} kommer i stedet. Billedet herunder er udkastet.</i>`;
       } else if (type === 'youtube') {
-        note = '<i>Lægges kun ud, hvis der er en ny video (højst 7 dage gammel). Ellers kommer elstoryen.</i>';
+        note = `<i>Viser den nyeste video (højst 7 dage gammel). Er der ingen, kommer ${slot === 'morgen' ? 'benzinprisen' : 'podcasten'}.</i>`;
       }
       const n = slot === 'morgen' ? dato : `${dato}:aften`;
       const gjort = status && status.stories && status.stories[n];
