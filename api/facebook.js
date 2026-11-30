@@ -5,6 +5,7 @@ const { miljoe, hentAfsnitMedBilleder, hentBenzin, hentEl, hentVideo } = require
 const { hentStatus, gemStatus } = require('../lib/facebook/status');
 const { opretMeta } = require('../lib/facebook/meta');
 const { koer } = require('../lib/facebook/koersel');
+const { opretX } = require('../lib/facebook/x-opslag');
 
 module.exports = async (req, res) => {
   const cfg = miljoe();
@@ -22,6 +23,7 @@ module.exports = async (req, res) => {
     hentEl: () => hentEl(cfg, nu),
     hentVideo: () => hentVideo(cfg, nu),
     meta: opretMeta(),
+    x: opretX(),
     cfg,
   });
   await gemStatus(status);
