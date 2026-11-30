@@ -86,6 +86,37 @@ describe('YouTube', () => {
   });
 });
 
+describe('YouTube-kobling for afsnit uden ét gæstenavn (Morten 30/11-2026)', () => {
+  const dilemma = `<feed><entry><yt:videoId>pSG3mVBsJHw</yt:videoId><title>SKAL JEG FORLADE MIN KÆRESTE?</title><published>2026-11-27T05:00:37+00:00</published>
+<media:group><media:description>Hvad gør man, når man er i tvivl om sit parforhold? Skal man dele regningen lige over med veninderne? Og hvordan får man julen til at gå op med fire skilsmisseforældre?
+
+I et nyt format af Ikke Et Ord Om Politik har Morten Messerschmidt inviteret Ditte Okman, Joachim Stender og Peter Aalbæk i studiet for at diskutere jeres dilemmaer.</media:description></media:group></entry>
+<entry><yt:videoId>_alNIufBfcM</yt:videoId><title>MINE BØRN HAR BETALT PRISEN FOR MIN POLITIK</title><published>2026-11-20T05:00:30+00:00</published><media:group><media:description>Pia Kjærsgaard sad i Folketinget i 42 år</media:description></media:group></entry></feed>`;
+  const afsnit = () => [
+    { id: '1', gaest: 'Dilemma', emne: 'Ditte Okman, Joachim Stender og Peter Aalbæk', dato: '2026-11-26T23:05:02Z' },
+    { id: '2', gaest: 'Pia Kjærsgaard', emne: 'Mine børn har betalt prisen for min politik', dato: '2026-11-19T23:05:02Z' },
+  ];
+  it('navnene efter kolon bruges, når titlen før kolon ikke er en gæst', () => {
+    const a = p.koblYoutube(afsnit(), p.videoerFraYoutube(dilemma));
+    expect(a[0].youtube.id).toBe('pSG3mVBsJHw');
+    expect(a[1].youtube.id).toBe('_alNIufBfcM');
+  });
+  it('uden navne kobles på datoen: videoen kommer få timer efter afsnittet', () => {
+    const a = p.koblYoutube([{ id: '1', gaest: 'Særudgave', emne: '', dato: '2026-11-26T23:05:02Z' }], p.videoerFraYoutube(dilemma));
+    expect(a[0].youtube.id).toBe('pSG3mVBsJHw');
+  });
+  it('en video kobles aldrig til to afsnit, og datoen skal ligge tæt på', () => {
+    const a = p.koblYoutube([
+      { id: '1', gaest: 'Dilemma', emne: 'Ditte Okman', dato: '2026-11-26T23:05:02Z' },
+      { id: '2', gaest: 'Ukendt', emne: '', dato: '2026-11-27T01:00:00Z' },
+      { id: '3', gaest: 'Gammel', emne: '', dato: '2026-10-01T23:05:02Z' },
+    ], p.videoerFraYoutube(dilemma));
+    expect(a[0].youtube.id).toBe('pSG3mVBsJHw');
+    expect(a[1].youtube).toBeUndefined();
+    expect(a[2].youtube).toBeUndefined();
+  });
+});
+
 describe('billede', () => {
   it('foretrækker Louisas billede, så YouTube, så cover', () => {
     const cover = 'cover.jpg';
